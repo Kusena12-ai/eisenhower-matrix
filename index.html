@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eisenhower Matrix</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --q1: #ef4444; --q1-bg: #fef2f2; --q1-border: #fca5a5;
+    --q2: #22c55e; --q2-bg: #f0fdf4; --q2-border: #86efac;
+    --q3: #f59e0b; --q3-bg: #fffbeb; --q3-border: #fcd34d;
+    --q4: #6b7280; --q4-bg: #f9fafb; --q4-border: #d1d5db;
+    --accent: #6366f1;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  body {
+    font-family: var(--font);
+    background: #f1f5f9;
+    min-height: 100vh;
+    color: #1e293b;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 12px rgba(99,102,241,0.3);
+    flex-wrap: wrap;
+  }
+  .header-left h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-left p {
+    font-size: 0.78rem;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+  .header-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-white {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-danger {
+    background: var(--q1);
+    color: white;
+  }
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+
+  /* ── View Banner ── */
+  #view-banner {
+    background: #fef3c7;
+    border-bottom: 1px solid #fcd34d;
+    padding: 10px 24px;
+    text-align: center;
+    font-size: 0.88rem;
+    color: #92400e;
+    display: none;
+  }
+  #view-banner strong { font-weight: 700; }
+
+  /* ── Main Layout ── */
+  main {
+    max-width: 1280px;
+    margin: 24px auto;
+    padding: 0 16px 40px;
+  }
+
+  /* ── Axis Labels ── */
+  .matrix-wrapper {
+    position: relative;
+    margin-top: 8px;
+  }
+  .axis-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748b;
+    text-align: center;
+  }
+  .axis-y-wrapper {
+    display: flex;
+    gap: 0;
+    align-items: stretch;
+  }
+  .axis-y-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 24px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .axis-y-label span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748b;
+  }
+  .axis-x-bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0 2px 28px;
+  }
+  .axis-x-bar span { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; }
+
+  /* ── Matrix Grid ── */
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    flex: 1;
+  }
+  .quadrant {
+    background: white;
+    border-radius: 14px;
+    border: 2px solid #e2e8f0;
+    padding: 16px;
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s;
+  }
+  .quadrant:hover { border-color: #94a3b8; }
+  .quadrant-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid;
+  }
+  .q-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .quadrant-header h2 {
+    font-size: 0.88rem;
+    font-weight: 700;
+    flex: 1;
+  }
+  .quadrant-header .q-badge {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    opacity: 0.8;
+  }
+  /* Q1 */
+  .quadrant.q1 .quadrant-header { border-color: var(--q1-border); }
+  .quadrant.q1 { background: var(--q1-bg); }
+  .quadrant.q1 .q-dot { background: var(--q1); }
+  .quadrant.q1 .quadrant-header h2 { color: var(--q1); }
+  .quadrant.q1 .q-badge { background: var(--q1-border); color: #7f1d1d; }
+  /* Q2 */
+  .quadrant.q2 .quadrant-header { border-color: var(--q2-border); }
+  .quadrant.q2 { background: var(--q2-bg); }
+  .quadrant.q2 .q-dot { background: var(--q2); }
+  .quadrant.q2 .quadrant-header h2 { color: #16a34a; }
+  .quadrant.q2 .q-badge { background: var(--q2-border); color: #14532d; }
+  /* Q3 */
+  .quadrant.q3 .quadrant-header { border-color: var(--q3-border); }
+  .quadrant.q3 { background: var(--q3-bg); }
+  .quadrant.q3 .q-dot { background: var(--q3); }
+  .quadrant.q3 .quadrant-header h2 { color: #d97706; }
+  .quadrant.q3 .q-badge { background: var(--q3-border); color: #78350f; }
+  /* Q4 */
+  .quadrant.q4 .quadrant-header { border-color: var(--q4-border); }
+  .quadrant.q4 { background: var(--q4-bg); }
+  .quadrant.q4 .q-dot { background: var(--q4); }
+  .quadrant.q4 .quadrant-header h2 { color: var(--q4); }
+  .quadrant.q4 .q-badge { background: var(--q4-border); color: #374151; }
+
+  .task-list { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+  /* ── Task Card ── */
+  .task-card {
+    background: white;
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: slideIn 0.2s ease;
+    position: relative;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .task-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1e293b;
+    flex: 1;
+    line-height: 1.35;
+  }
+  .task-delete {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .task-delete:hover { color: var(--q1); }
+  .task-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .task-date {
+    font-size: 0.72rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .task-notes {
+    font-size: 0.78rem;
+    color: #64748b;
+    line-height: 1.4;
+    padding: 4px 0 0;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 2px;
+  }
+  .empty-state {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.8rem;
+    padding: 20px 0;
+    font-style: italic;
+  }
+
+  /* ── Add Task Panel ── */
+  #add-panel {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0;
+  }
+  #add-panel h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: #1e293b;
+  }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 140px;
+  }
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+  }
+  input[type="text"], input[type="date"], textarea, select {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.88rem;
+    font-family: var(--font);
+    color: #1e293b;
+    background: #f8fafc;
+    transition: border-color 0.15s;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    background: white;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .form-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* ── AI Suggestion Box ── */
+  #ai-box {
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    display: none;
+    animation: slideIn 0.2s ease;
+  }
+  #ai-box.error { background: #fef2f2; border-color: #fca5a5; }
+  .ai-header {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0369a1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .ai-box.error .ai-header { color: var(--q1); }
+  .ai-suggestion-text {
+    font-size: 0.84rem;
+    color: #1e293b;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .ai-quadrant-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ai-q-btn {
+    padding: 6px 12px;
+    border: 2px solid;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: white;
+    transition: all 0.15s;
+  }
+  .ai-q-btn:hover { transform: translateY(-1px); }
+  .ai-q-btn.q1 { border-color: var(--q1); color: var(--q1); }
+  .ai-q-btn.q1:hover, .ai-q-btn.q1.selected { background: var(--q1); color: white; }
+  .ai-q-btn.q2 { border-color: var(--q2); color: #16a34a; }
+  .ai-q-btn.q2:hover, .ai-q-btn.q2.selected { background: var(--q2); color: white; }
+  .ai-q-btn.q3 { border-color: var(--q3); color: #d97706; }
+  .ai-q-btn.q3:hover, .ai-q-btn.q3.selected { background: var(--q3); color: white; }
+  .ai-q-btn.q4 { border-color: var(--q4); color: var(--q4); }
+  .ai-q-btn.q4:hover, .ai-q-btn.q4.selected { background: var(--q4); color: white; }
+
+  /* ── AI Loading Spinner ── */
+  #ai-loading {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 0.84rem;
+    color: #0369a1;
+  }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid #bae6fd;
+    border-top-color: #0ea5e9;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Settings Panel ── */
+  #settings-panel {
+    display: none;
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 340px;
+    max-width: 100vw;
+    background: white;
+    box-shadow: -4px 0 30px rgba(0,0,0,0.12);
+    z-index: 100;
+    padding: 24px 20px;
+    overflow-y: auto;
+    animation: slideInRight 0.2s ease;
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  #settings-panel h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #settings-panel .close-btn {
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: #64748b;
+  }
+  .settings-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .settings-section h3 {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .settings-section p {
+    font-size: 0.84rem;
+    color: #64748b;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+  .settings-value {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 0.9rem;
+  }
+  #settings-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 99;
+  }
+
+  /* ── User Name Modal ── */
+  #name-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #name-modal.visible { display: flex; }
+  .modal-card {
+    background: white;
+    border-radius: 20px;
+    padding: 32px 28px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    text-align: center;
+    animation: popIn 0.25s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-card h2 { font-size: 1.3rem; margin-bottom: 8px; color: #1e293b; }
+  .modal-card p { font-size: 0.88rem; color: #64748b; margin-bottom: 20px; }
+  .modal-card input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 1rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .modal-card input:focus { border-color: var(--accent); }
+  .btn-full { width: 100%; justify-content: center; padding: 12px; font-size: 0.95rem; }
+
+  /* ── Switch User Modal ── */
+  #switch-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #switch-modal.visible { display: flex; }
+  .user-list {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .user-item {
+    padding: 10px 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s;
+  }
+  .user-item:hover { border-color: var(--accent); background: #f0f4ff; }
+  .user-item.active { border-color: var(--accent); background: #eef2ff; color: var(--accent); }
+  .user-tag { font-size: 0.68rem; background: var(--accent); color: white; padding: 2px 7px; border-radius: 999px; }
+
+  /* ── Share URL ── */
+  .share-row {
+    display: flex;
+    gap: 6px;
+  }
+  .share-row input {
+    flex: 1;
+    font-size: 0.78rem;
+    padding: 7px 10px;
+    background: #f1f5f9;
+    cursor: text;
+  }
+  .share-row button {
+    flex-shrink: 0;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1e293b;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .matrix-grid { grid-template-columns: 1fr; }
+    header { padding: 12px 16px; }
+    .header-left h1 { font-size: 1.1rem; }
+    #settings-panel { width: 100vw; }
+    .axis-y-label { display: none; }
+    .axis-x-bar { padding-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Name Modal -->
+<div id="name-modal">
+  <div class="modal-card">
+    <div style="font-size:2.5rem;margin-bottom:12px">📋</div>
+    <h2>Welcome to Eisenhower Matrix</h2>
+    <p>Enter your name to get started. Your tasks are saved locally in this browser.</p>
+    <input type="text" id="name-input" placeholder="Your name…" maxlength="40" autocomplete="off" />
+    <button class="btn btn-primary btn-full" onclick="submitName()">✓ Get Started</button>
+  </div>
+</div>
+
+<!-- Switch User Modal -->
+<div id="switch-modal">
+  <div class="modal-card" style="text-align:left">
+    <h2 style="text-align:center;margin-bottom:14px">👤 Switch User</h2>
+    <div class="user-list" id="user-list"></div>
+    <div style="border-top:1px solid #e2e8f0;padding-top:12px;display:flex;flex-direction:column;gap:8px">
+      <p style="font-size:0.82rem;color:#64748b">Or start fresh as a new user:</p>
+      <input type="text" id="new-user-input" placeholder="New user name…" maxlength="40" style="margin-bottom:8px" />
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="addNewUser()">+ Add User</button>
+        <button class="btn btn-white" style="flex:1;justify-content:center;background:#f1f5f9;color:#64748b;border-color:#e2e8f0" onclick="closeSwitchModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Overlay -->
+<div id="settings-overlay" onclick="closeSettings()"></div>
+
+<!-- Settings Panel -->
+<div id="settings-panel">
+  <h2>⚙️ Settings <button class="close-btn" onclick="closeSettings()">×</button></h2>
+
+  <div class="settings-section">
+    <h3>👤 Current User</h3>
+    <p>Logged in as: <span class="settings-value" id="settings-username">—</span></p>
+    <button class="btn btn-sm" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#475569" onclick="openSwitchModal()">⇄ Switch User</button>
+  </div>
+
+  <div class="settings-section">
+    <h3>🔑 OpenAI API Key</h3>
+    <p>Required for AI quadrant suggestions. Your key is stored only in this browser's localStorage and never sent anywhere except OpenAI's API.</p>
+    <div class="form-group" style="margin-bottom:10px">
+      <input type="password" id="api-key-input" placeholder="sk-…" autocomplete="off" />
+    </div>
+    <button class="btn btn-sm btn-primary" onclick="saveApiKey()">💾 Save Key</button>
+    <span id="api-key-status" style="font-size:0.78rem;margin-left:8px;color:#22c55e;display:none">✓ Saved</span>
+  </div>
+
+  <div class="settings-section">
+    <h3>🔗 Share Your Matrix</h3>
+    <p>Share this URL so others can view your matrix (read-only):</p>
+    <div class="share-row">
+      <input type="text" id="share-url" readonly />
+      <button class="btn btn-sm btn-primary" onclick="copyShareUrl()">Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-left">
+    <h1>📋 Eisenhower Matrix</h1>
+    <p id="header-subtitle">Prioritize what matters most</p>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-white" id="add-task-btn" onclick="toggleAddPanel()">+ Add Task</button>
+    <button class="btn btn-white" onclick="openSettings()">⚙️ Settings</button>
+  </div>
+</header>
+
+<!-- View Banner -->
+<div id="view-banner"></div>
+
+<!-- Main -->
+<main>
+
+  <!-- Add Task Panel -->
+  <div id="add-panel" style="display:none">
+    <h3>➕ New Task</h3>
+    <div class="form-row">
+      <div class="form-group" style="flex:2;min-width:220px">
+        <label for="task-name">Task Name *</label>
+        <input type="text" id="task-name" placeholder="What needs to be done?" maxlength="120" />
+      </div>
+      <div class="form-group">
+        <label for="task-due">Due Date</label>
+        <input type="date" id="task-due" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label for="task-notes">Notes</label>
+        <textarea id="task-notes" placeholder="Any extra context…"></textarea>
+      </div>
+    </div>
+
+    <!-- AI Loading -->
+    <div id="ai-loading">
+      <div class="spinner"></div>
+      <span>🤖 AI is analyzing your task…</span>
+    </div>
+
+    <!-- AI Suggestion Box -->
+    <div id="ai-box">
+      <div class="ai-header" id="ai-header">🤖 AI Suggestion</div>
+      <p class="ai-suggestion-text" id="ai-text"></p>
+      <div class="ai-quadrant-buttons" id="ai-quadrant-buttons"></div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" style="background:#f1f5f9;color:#475569;border:1px solid #e2e8f0" onclick="cancelAddTask()">Cancel</button>
+      <button class="btn btn-primary" onclick="analyzeTask()" id="analyze-btn">🤖 Analyze & Place</button>
+    </div>
+  </div>
+
+  <!-- Axis labels + Matrix -->
+  <div class="matrix-wrapper">
+    <div class="axis-x-bar">
+      <span>← Not Urgent</span>
+      <span>Urgent →</span>
+    </div>
+    <div class="axis-y-wrapper">
+      <div class="axis-y-label">
+        <span>Important ↑</span>
+        <span>↓ Not Important</span>
+      </div>
+      <div class="matrix-grid">
+        <!-- Q1 -->
+        <div class="quadrant q1" id="q1">
+          <div class="quadrant-header">
+            <div class="q-dot"></div>
+            <h2>Do First</h2>
+            <span class="q-badge">Urgent + Important</span>
+          </div>
+          <div class="task-list" id="tasks-q1"></div>
+        </div>
+        <!-- Q2 -->
+        <div class="quadrant q2" id="q2">
+          <div class="quadrant-header">
+            <div class="q-dot"></div>
+            <h2>Schedule</h2>
+            <span class="q-badge">Not Urgent + Important</span>
+          </div>
+          <div class="task-list" id="tasks-q2"></div>
+        </div>
+        <!-- Q3 -->
+        <div class="quadrant q3" id="q3">
+          <div class="quadrant-header">
+            <div class="q-dot"></div>
+            <h2>Delegate</h2>
+            <span class="q-badge">Urgent + Not Important</span>
+          </div>
+          <div class="task-list" id="tasks-q3"></div>
+        </div>
+        <!-- Q4 -->
+        <div class="quadrant q4" id="q4">
+          <div class="quadrant-header">
+            <div class="q-dot"></div>
+            <h2>Eliminate</h2>
+            <span class="q-badge">Not Urgent + Not Important</span>
+          </div>
+          <div class="task-list" id="tasks-q4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ──────────────────────────────────────────────
+// Constants
+// ──────────────────────────────────────────────
+const QUADRANT_LABELS = {
+  q1: { label: 'Q1 — Do First', short: 'Q1', desc: 'Urgent + Important' },
+  q2: { label: 'Q2 — Schedule', short: 'Q2', desc: 'Not Urgent + Important' },
+  q3: { label: 'Q3 — Delegate', short: 'Q3', desc: 'Urgent + Not Important' },
+  q4: { label: 'Q4 — Eliminate', short: 'Q4', desc: 'Not Urgent + Not Important' },
+};
+
+// ──────────────────────────────────────────────
+// State
+// ──────────────────────────────────────────────
+let currentUser = null;
+let isViewMode = false;
+let viewUser = null;
+let pendingQuadrant = null;
+
+// ──────────────────────────────────────────────
+// LocalStorage Helpers
+// ──────────────────────────────────────────────
+function getUsers() {
+  return JSON.parse(localStorage.getItem('em_users') || '[]');
+}
+function setUsers(users) {
+  localStorage.setItem('em_users', JSON.stringify(users));
+}
+function getUserTasks(username) {
+  return JSON.parse(localStorage.getItem('em_tasks_' + username) || '{"q1":[],"q2":[],"q3":[],"q4":[]}');
+}
+function setUserTasks(username, tasks) {
+  localStorage.setItem('em_tasks_' + username, JSON.stringify(tasks));
+}
+function getApiKey() {
+  return localStorage.getItem('em_api_key') || '';
+}
+function setApiKey(key) {
+  localStorage.setItem('em_api_key', key);
+}
+function getCurrentUser() {
+  return localStorage.getItem('em_current_user') || null;
+}
+function setCurrentUserStorage(name) {
+  localStorage.setItem('em_current_user', name);
+}
+
+// ──────────────────────────────────────────────
+// Initialization
+// ──────────────────────────────────────────────
+function init() {
+  // Check view mode
+  const params = new URLSearchParams(window.location.search);
+  const viewParam = params.get('view');
+  if (viewParam) {
+    isViewMode = true;
+    viewUser = viewParam;
+    showViewMode();
+    return;
+  }
+
+  // Normal mode
+  const saved = getCurrentUser();
+  if (saved) {
+    const users = getUsers();
+    if (users.includes(saved)) {
+      loginAs(saved);
+      return;
+    }
+  }
+  showNameModal();
+}
+
+function showViewMode() {
+  document.getElementById('view-banner').style.display = 'block';
+  document.getElementById('view-banner').innerHTML =
+    `👁️ Viewing <strong>${escapeHtml(viewUser)}</strong>'s matrix — read-only`;
+  document.getElementById('add-task-btn').style.display = 'none';
+  document.getElementById('header-subtitle').textContent = `Viewing ${viewUser}'s priorities`;
+  renderTasks(viewUser);
+}
+
+// ──────────────────────────────────────────────
+// Name Modal
+// ──────────────────────────────────────────────
+function showNameModal() {
+  document.getElementById('name-modal').classList.add('visible');
+  setTimeout(() => document.getElementById('name-input').focus(), 100);
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitName();
+});
+
+function submitName() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { showToast('Please enter your name'); return; }
+  const users = getUsers();
+  if (!users.includes(name)) {
+    users.push(name);
+    setUsers(users);
+  }
+  document.getElementById('name-modal').classList.remove('visible');
+  loginAs(name);
+}
+
+// ──────────────────────────────────────────────
+// Login
+// ──────────────────────────────────────────────
+function loginAs(name) {
+  currentUser = name;
+  setCurrentUserStorage(name);
+  document.getElementById('header-subtitle').textContent = `${name}'s priorities`;
+  document.getElementById('settings-username').textContent = name;
+  updateShareUrl();
+  renderTasks(name);
+}
+
+// ──────────────────────────────────────────────
+// Render Tasks
+// ──────────────────────────────────────────────
+function renderTasks(username) {
+  const tasks = getUserTasks(username);
+  ['q1','q2','q3','q4'].forEach(q => {
+    const container = document.getElementById('tasks-' + q);
+    container.innerHTML = '';
+    const list = tasks[q] || [];
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty-state">No tasks here yet</div>';
+      return;
+    }
+    list.forEach((task, idx) => {
+      container.appendChild(createTaskCard(task, idx, q, username));
+    });
+  });
+}
+
+function createTaskCard(task, idx, quadrant, username) {
+  const card = document.createElement('div');
+  card.className = 'task-card';
+
+  const canEdit = !isViewMode && currentUser === username;
+
+  let metaHtml = '';
+  if (task.due) {
+    const d = new Date(task.due + 'T00:00:00');
+    const formatted = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    metaHtml += `<span class="task-date">📅 ${formatted}</span>`;
+  }
+
+  card.innerHTML = `
+    <div class="task-card-top">
+      <div class="task-name">${escapeHtml(task.name)}</div>
+      ${canEdit ? `<button class="task-delete" title="Delete task" data-idx="${idx}" data-q="${quadrant}">✕</button>` : ''}
+    </div>
+    ${metaHtml ? `<div class="task-meta">${metaHtml}</div>` : ''}
+    ${task.notes ? `<div class="task-notes">${escapeHtml(task.notes)}</div>` : ''}
+  `;
+
+  if (canEdit) {
+    card.querySelector('.task-delete').addEventListener('click', () => deleteTask(quadrant, idx));
+  }
+  return card;
+}
+
+function deleteTask(quadrant, idx) {
+  if (!currentUser) return;
+  const tasks = getUserTasks(currentUser);
+  tasks[quadrant].splice(idx, 1);
+  setUserTasks(currentUser, tasks);
+  renderTasks(currentUser);
+  showToast('Task removed');
+}
+
+// ──────────────────────────────────────────────
+// Add Task Panel
+// ──────────────────────────────────────────────
+function toggleAddPanel() {
+  const panel = document.getElementById('add-panel');
+  const isHidden = panel.style.display === 'none';
+  panel.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) {
+    setTimeout(() => document.getElementById('task-name').focus(), 50);
+  } else {
+    cancelAddTask();
+  }
+}
+
+function cancelAddTask() {
+  document.getElementById('add-panel').style.display = 'none';
+  document.getElementById('task-name').value = '';
+  document.getElementById('task-due').value = '';
+  document.getElementById('task-notes').value = '';
+  hideAiBox();
+  pendingQuadrant = null;
+}
+
+// ──────────────────────────────────────────────
+// AI Analysis
+// ──────────────────────────────────────────────
+async function analyzeTask() {
+  const name = document.getElementById('task-name').value.trim();
+  if (!name) { showToast('Please enter a task name'); return; }
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    showAiError('No API key set. Please add your OpenAI API key in Settings, or pick a quadrant manually.');
+    showManualPicker();
+    return;
+  }
+
+  hideAiBox();
+  document.getElementById('ai-loading').style.display = 'flex';
+  document.getElementById('analyze-btn').disabled = true;
+
+  const due = document.getElementById('task-due').value;
+  const notes = document.getElementById('task-notes').value.trim();
+  const tasks = getUserTasks(currentUser);
+
+  // Build task summary for context
+  const taskSummary = ['q1','q2','q3','q4'].map(q => {
+    const list = tasks[q];
+    if (!list.length) return null;
+    return `${QUADRANT_LABELS[q].label} (${QUADRANT_LABELS[q].desc}):\n` +
+      list.map(t => `  - ${t.name}${t.due ? ` [due: ${t.due}]` : ''}`).join('\n');
+  }).filter(Boolean).join('\n\n');
+
+  const systemPrompt = `You are a productivity expert helping users organize tasks using the Eisenhower Matrix.
+The four quadrants are:
+- Q1 (Urgent + Important): Crises, deadlines, emergencies — Do First
+- Q2 (Not Urgent + Important): Planning, growth, relationships — Schedule
+- Q3 (Urgent + Not Important): Interruptions, some meetings, some emails — Delegate
+- Q4 (Not Urgent + Not Important): Time-wasters, trivial tasks — Eliminate
+
+Given a task, suggest which quadrant it belongs in. Return a JSON object with:
+- "quadrant": one of "q1", "q2", "q3", "q4"
+- "reason": 2-3 sentence explanation of why this quadrant fits
+
+Be concise and practical. Consider urgency (time-sensitive?) and importance (impact on goals?).`;
+
+  const userMsg = `New task: "${name}"${due ? `\nDue date: ${due}` : ''}${notes ? `\nNotes: ${notes}` : ''}
+
+${taskSummary ? `User's existing tasks for context:\n${taskSummary}` : 'No existing tasks yet.'}
+
+Suggest the best quadrant for this task.`;
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userMsg },
+        ],
+        temperature: 0.3,
+        response_format: { type: 'json_object' },
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+    const content = JSON.parse(data.choices[0].message.content);
+    const suggestedQ = content.quadrant;
+    const reason = content.reason;
+
+    pendingQuadrant = suggestedQ;
+    document.getElementById('ai-loading').style.display = 'none';
+    document.getElementById('analyze-btn').disabled = false;
+    showAiSuggestion(suggestedQ, reason);
+
+  } catch (err) {
+    document.getElementById('ai-loading').style.display = 'none';
+    document.getElementById('analyze-btn').disabled = false;
+    showAiError(`AI error: ${err.message}. Pick a quadrant manually.`);
+    showManualPicker(null);
+  }
+}
+
+function showAiSuggestion(suggested, reason) {
+  const box = document.getElementById('ai-box');
+  box.className = '';
+  box.style.display = 'block';
+  document.getElementById('ai-header').textContent = `🤖 AI Suggestion: ${QUADRANT_LABELS[suggested].label}`;
+  document.getElementById('ai-text').textContent = reason;
+  renderQuadrantButtons(suggested);
+}
+
+function showAiError(msg) {
+  const box = document.getElementById('ai-box');
+  box.className = 'error';
+  box.style.display = 'block';
+  document.getElementById('ai-header').innerHTML = '⚠️ AI Suggestion';
+  document.getElementById('ai-text').textContent = msg;
+  renderQuadrantButtons(null);
+}
+
+function showManualPicker(selected) {
+  renderQuadrantButtons(selected);
+}
+
+function hideAiBox() {
+  document.getElementById('ai-box').style.display = 'none';
+  document.getElementById('ai-loading').style.display = 'none';
+}
+
+function renderQuadrantButtons(suggested) {
+  const container = document.getElementById('ai-quadrant-buttons');
+  container.innerHTML = '';
+  ['q1','q2','q3','q4'].forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = `ai-q-btn ${q}${q === suggested ? ' selected' : ''}`;
+    btn.textContent = QUADRANT_LABELS[q].label;
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.ai-q-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      pendingQuadrant = q;
+      // Add task immediately when button clicked
+      addTaskToQuadrant(q);
+    });
+    container.appendChild(btn);
+  });
+}
+
+function addTaskToQuadrant(q) {
+  const name = document.getElementById('task-name').value.trim();
+  if (!name || !currentUser) return;
+
+  const due = document.getElementById('task-due').value;
+  const notes = document.getElementById('task-notes').value.trim();
+  const tasks = getUserTasks(currentUser);
+
+  tasks[q].push({
+    id: Date.now() + Math.random(),
+    name,
+    due: due || null,
+    notes: notes || null,
+    created: new Date().toISOString(),
+  });
+  setUserTasks(currentUser, tasks);
+  renderTasks(currentUser);
+  cancelAddTask();
+  showToast(`✓ Added to ${QUADRANT_LABELS[q].label}`);
+}
+
+// ──────────────────────────────────────────────
+// Settings Panel
+// ──────────────────────────────────────────────
+function openSettings() {
+  document.getElementById('settings-panel').style.display = 'block';
+  document.getElementById('settings-overlay').style.display = 'block';
+  const key = getApiKey();
+  document.getElementById('api-key-input').value = key ? '•'.repeat(Math.min(key.length, 30)) : '';
+  document.getElementById('settings-username').textContent = currentUser || '—';
+  updateShareUrl();
+}
+
+function closeSettings() {
+  document.getElementById('settings-panel').style.display = 'none';
+  document.getElementById('settings-overlay').style.display = 'none';
+}
+
+function saveApiKey() {
+  const input = document.getElementById('api-key-input').value.trim();
+  // Only save if it looks like a real key (not the masked placeholder)
+  if (input && !input.startsWith('•')) {
+    setApiKey(input);
+    const status = document.getElementById('api-key-status');
+    status.style.display = 'inline';
+    setTimeout(() => status.style.display = 'none', 2000);
+    showToast('API key saved');
+  }
+}
+
+function updateShareUrl() {
+  if (!currentUser) return;
+  const url = `${window.location.origin}${window.location.pathname}?view=${encodeURIComponent(currentUser)}`;
+  const el = document.getElementById('share-url');
+  if (el) el.value = url;
+}
+
+function copyShareUrl() {
+  const url = document.getElementById('share-url').value;
+  navigator.clipboard.writeText(url).then(() => showToast('Share URL copied!')).catch(() => {
+    document.getElementById('share-url').select();
+    document.execCommand('copy');
+    showToast('Share URL copied!');
+  });
+}
+
+// ──────────────────────────────────────────────
+// Switch User Modal
+// ──────────────────────────────────────────────
+function openSwitchModal() {
+  closeSettings();
+  const users = getUsers();
+  const list = document.getElementById('user-list');
+  list.innerHTML = '';
+  if (users.length === 0) {
+    list.innerHTML = '<p style="font-size:0.84rem;color:#94a3b8;text-align:center">No users yet</p>';
+  } else {
+    users.forEach(u => {
+      const item = document.createElement('div');
+      item.className = 'user-item' + (u === currentUser ? ' active' : '');
+      item.innerHTML = `<span>${escapeHtml(u)}</span>${u === currentUser ? '<span class="user-tag">You</span>' : ''}`;
+      item.addEventListener('click', () => {
+        if (u !== currentUser) {
+          loginAs(u);
+          closeSwitchModal();
+          showToast(`Switched to ${u}`);
+        }
+      });
+      list.appendChild(item);
+    });
+  }
+  document.getElementById('switch-modal').classList.add('visible');
+  setTimeout(() => document.getElementById('new-user-input').focus(), 100);
+}
+
+function closeSwitchModal() {
+  document.getElementById('switch-modal').classList.remove('visible');
+  document.getElementById('new-user-input').value = '';
+}
+
+document.getElementById('new-user-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addNewUser();
+});
+
+function addNewUser() {
+  const name = document.getElementById('new-user-input').value.trim();
+  if (!name) { showToast('Please enter a name'); return; }
+  const users = getUsers();
+  if (users.includes(name)) {
+    loginAs(name);
+    closeSwitchModal();
+    showToast(`Switched to ${name}`);
+    return;
+  }
+  users.push(name);
+  setUsers(users);
+  loginAs(name);
+  closeSwitchModal();
+  showToast(`Welcome, ${name}!`);
+}
+
+// ──────────────────────────────────────────────
+// Toast
+// ──────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ──────────────────────────────────────────────
+// Utils
+// ──────────────────────────────────────────────
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(str));
+  return d.innerHTML;
+}
+
+// ──────────────────────────────────────────────
+// Keyboard shortcuts
+// ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeSettings();
+    closeSwitchModal();
+    cancelAddTask();
+  }
+});
+
+// ──────────────────────────────────────────────
+// Boot
+// ──────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
